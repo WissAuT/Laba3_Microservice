@@ -1,329 +1,62 @@
-<mxfile host="app.diagrams.net">
-  <diagram name="Страница-1" id="EdSIBrATcnftS9NlMOYT">
-    <mxGraphModel dx="3329" dy="1373" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram name="Архитектура" id="arch-lab3">
+    <mxGraphModel dx="1800" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1720" pageHeight="780" math="0" shadow="0">
       <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <UserObject label="" mermaidData="{&#xa;  &quot;data&quot;: &quot;graph TD\n%% Акторы и Входная точка\nClient[\&quot;Клиент (Мобильное / Веб приложение)\&quot;]\nGateway[\&quot;API Gateway (Spring Cloud Gateway / Nginx)\&quot;]\nKeycloak[\&quot;PS / REST| Gateway\nGateway --&gt;|Проверка JWT| Keycloak\n\n%% Микросервисы\nsubgraph Services[\&quot;Бизнес-сервисы\&quot;]\n    RS[\&quot;race-service\\n(Заезды и расписание)\&quot;]\n    BS[\&quot;betting-service\\n(Приём и отмена ставок)\&quot;]\n    TS[\&quot;totalizator-service\\n(Расчёт пула и коэффициентов)\&quot;]\n    PS[\&quot;payout-service\\n(Кошельки и финансы)\&quot;]\n    NS[\&quot;notification-service\\n(Уведомления)\&quot;]\nend\n\n%% Маршрутизация с Gateway\nGateway --&gt;|GET /api/v1/races| RS\nGateway --&gt;|POST /api/v1/bets| BS\nGateway --&gt;|GET /api/v1/pools| TS\nGateway --&gt;|GET /api/v1/wallets| PS\n\n%% Синхронные межсервисные связи (HTTP REST)\nBS --&gt;|1. GET /internal/v1/races/{id}| RS\nBS --&gt;|2. POST /internal/v1/wallets/hold| PS\n\n%% Базы данных и кэш\nRDB[(PostgreSQL)] --- RS\nRCache[(Redis)] --- RS\nBDB[(PostgreSQL)] --- BS\nTDB[(MongoDB)] --- TS\nPDB[(PostgreSQL)] --- PS\nNDB[(MongoDB)] --- NS\n\n%% Брокер сообщений (RabbitMQ)\nBroker[[\&quot;Broker: RabbitMQ\&quot;]]\n\n%% Публикация событий (Async)\nBS -.-&gt;|bet.placed| Broker\nRS -.-&gt;|race.finished| Broker\nTS -.-&gt;|bet.calculated| Broker\nPS -.-&gt;|payout.processed| Broker\n\n%% Подписка на события (Async)\nBroker -.-&gt;|tot.bet-placed| TS\nBroker -.-&gt;|tot.race-finished| TS\nBroker -.-&gt;|payout.bet-calculated| PS\nBroker -.-&gt;|notif.events| NS&quot;,&#xa;  &quot;config&quot;: null,&#xa;  &quot;version&quot;: &quot;12&quot;&#xa;}" id="5nRqMSVnYXUWetXE-NC1-1">
-          <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
-            <mxGeometry as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Клиент (Мобильное / Веб приложение)" mermaidId="n:Client" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="Клиент (Мобильное / Веб приложение)" id="5nRqMSVnYXUWetXE-NC1-2">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="87" width="152" x="386" y="104" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="API Gateway (Spring Cloud Gateway / Nginx)" mermaidId="n:Gateway" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="API Gateway (Spring Cloud Gateway / Nginx)" id="5nRqMSVnYXUWetXE-NC1-3">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="108" width="152" x="578" y="156" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="PS / REST| Gateway&#xa;Gateway --&gt;|Проверка JWT| Keycloak&#xa;&#xa;%% Микросервисы&#xa;subgraph Services[&quot;Бизнес-сервисы" mermaidId="n:Keycloak" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="PS / REST| Gateway&#xa;Gateway --&gt;|Проверка JWT| Keycloak&#xa;&#xa;%% Микросервисы&#xa;subgraph Services[&quot;Бизнес-сервисы" id="5nRqMSVnYXUWetXE-NC1-4">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="234" width="152" x="194" y="30" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="race-service&#xa;(Заезды и расписание)" mermaidId="n:RS" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="race-service&#xa;(Заезды и расписание)" id="5nRqMSVnYXUWetXE-NC1-5">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="87" width="152" x="488" y="763" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="betting-service&#xa;(Приём и отмена ставок)" mermaidId="n:BS" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="betting-service&#xa;(Приём и отмена ставок)" id="5nRqMSVnYXUWetXE-NC1-6">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="87" width="152" x="902" y="450" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="totalizator-service&#xa;(Расчёт пула и коэффициентов)" mermaidId="n:TS" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="totalizator-service&#xa;(Расчёт пула и коэффициентов)" id="5nRqMSVnYXUWetXE-NC1-7">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="108" width="152" x="312" y="1250" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="payout-service&#xa;(Кошельки и финансы)" mermaidId="n:PS" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="payout-service&#xa;(Кошельки и финансы)" id="5nRqMSVnYXUWetXE-NC1-8">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="87" width="152" x="1372" y="1250" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="notification-service&#xa;(Уведомления)" mermaidId="n:NS" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="notification-service&#xa;(Уведомления)" id="5nRqMSVnYXUWetXE-NC1-9">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="67" width="152" x="734" y="1250" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="PostgreSQL" mermaidId="n:RDB" mermaidBaseStyle="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="PostgreSQL" id="5nRqMSVnYXUWetXE-NC1-10">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="86" width="144" x="604" y="597" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Redis" mermaidId="n:RCache" mermaidBaseStyle="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="Redis" id="5nRqMSVnYXUWetXE-NC1-11">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="86" width="144" x="419" y="597" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="PostgreSQL" mermaidId="n:BDB" mermaidBaseStyle="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="PostgreSQL" id="5nRqMSVnYXUWetXE-NC1-12">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="86" width="144" x="884" y="324" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="MongoDB" mermaidId="n:TDB" mermaidBaseStyle="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="MongoDB" id="5nRqMSVnYXUWetXE-NC1-13">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="86" width="144" x="191" y="1064" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="PostgreSQL" mermaidId="n:PDB" mermaidBaseStyle="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="PostgreSQL" id="5nRqMSVnYXUWetXE-NC1-14">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="86" width="144" x="1282" y="1064" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="MongoDB" mermaidId="n:NDB" mermaidBaseStyle="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="MongoDB" id="5nRqMSVnYXUWetXE-NC1-15">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="86" width="144" x="760" y="1064" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Broker: RabbitMQ" mermaidId="n:Broker" mermaidBaseStyle="html=1;strokeWidth=2;shape=process;whiteSpace=wrap;size=0.04;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="Broker: RabbitMQ" id="5nRqMSVnYXUWetXE-NC1-16">
-          <mxCell parent="5nRqMSVnYXUWetXE-NC1-1" style="html=1;strokeWidth=2;shape=process;whiteSpace=wrap;size=0.04;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="33" width="164" x="556" y="951" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="GET /api/v1/races" mermaidId="e:Gateway-&gt;RS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.42;exitY=1;entryX=0.41;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="GET /api/v1/races" id="5nRqMSVnYXUWetXE-NC1-17">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.42;exitY=1;entryX=0.41;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-5">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="641" y="304" />
-                <mxPoint x="583" y="304" />
-                <mxPoint x="583" y="367" />
-                <mxPoint x="583" y="640" />
-                <mxPoint x="583" y="703" />
-                <mxPoint x="550" y="703" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="POST /api/v1/bets" mermaidId="e:Gateway-&gt;BS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.59;exitY=1;entryX=0.64;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="POST /api/v1/bets" id="5nRqMSVnYXUWetXE-NC1-18">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.59;exitY=1;entryX=0.64;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-6">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="668" y="304" />
-                <mxPoint x="1133" y="304" />
-                <mxPoint x="1133" y="430" />
-                <mxPoint x="1000" y="430" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="GET /api/v1/pools" mermaidId="e:Gateway-&gt;TS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.24;exitY=1;entryX=0.21;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="GET /api/v1/pools" id="5nRqMSVnYXUWetXE-NC1-19">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.24;exitY=1;entryX=0.21;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-7">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="615" y="284" />
-                <mxPoint x="30" y="284" />
-                <mxPoint x="30" y="367" />
-                <mxPoint x="30" y="494" />
-                <mxPoint x="30" y="640" />
-                <mxPoint x="30" y="900" />
-                <mxPoint x="30" y="967" />
-                <mxPoint x="30" y="1107" />
-                <mxPoint x="30" y="1210" />
-                <mxPoint x="344" y="1210" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="GET /api/v1/wallets" mermaidId="e:Gateway-&gt;PS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.76;exitY=1;entryX=0.79;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="GET /api/v1/wallets" id="5nRqMSVnYXUWetXE-NC1-20">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.76;exitY=1;entryX=0.79;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-8">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="694" y="284" />
-                <mxPoint x="1587" y="284" />
-                <mxPoint x="1587" y="367" />
-                <mxPoint x="1587" y="494" />
-                <mxPoint x="1587" y="640" />
-                <mxPoint x="1587" y="900" />
-                <mxPoint x="1587" y="967" />
-                <mxPoint x="1587" y="1107" />
-                <mxPoint x="1587" y="1170" />
-                <mxPoint x="1492" y="1170" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="1. GET /internal/v1/races/{id}" mermaidId="e:BS-&gt;RS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.28;exitY=1;entryX=0.76;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="1. GET /internal/v1/races/{id}" id="5nRqMSVnYXUWetXE-NC1-21">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.28;exitY=1;entryX=0.76;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-5">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="945" y="557" />
-                <mxPoint x="897" y="557" />
-                <mxPoint x="897" y="743" />
-                <mxPoint x="603" y="743" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="2. POST /internal/v1/wallets/hold" mermaidId="e:BS-&gt;PS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.71;exitY=1;entryX=0.65;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="2. POST /internal/v1/wallets/hold" id="5nRqMSVnYXUWetXE-NC1-22">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.71;exitY=1;entryX=0.65;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-8">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="1011" y="557" />
-                <mxPoint x="1446" y="557" />
-                <mxPoint x="1446" y="640" />
-                <mxPoint x="1446" y="806" />
-                <mxPoint x="1446" y="967" />
-                <mxPoint x="1446" y="1107" />
-                <mxPoint x="1446" y="1170" />
-                <mxPoint x="1470" y="1170" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="" mermaidId="e:RDB-&gt;RS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.58;entryY=0;strokeWidth=2;" mermaidBaseValue="" id="5nRqMSVnYXUWetXE-NC1-23">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.58;entryY=0;strokeWidth=2;" target="5nRqMSVnYXUWetXE-NC1-5">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="676" y="723" />
-                <mxPoint x="577" y="723" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="" mermaidId="e:RCache-&gt;RS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.24;entryY=0;strokeWidth=2;" mermaidBaseValue="" id="5nRqMSVnYXUWetXE-NC1-24">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.24;entryY=0;strokeWidth=2;" target="5nRqMSVnYXUWetXE-NC1-5">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="491" y="703" />
-                <mxPoint x="524" y="703" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="" mermaidId="e:BDB-&gt;BS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.35;entryY=0;strokeWidth=2;" mermaidBaseValue="" id="5nRqMSVnYXUWetXE-NC1-25">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.35;entryY=0;strokeWidth=2;" target="5nRqMSVnYXUWetXE-NC1-6">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points" />
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="" mermaidId="e:TDB-&gt;TS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;" mermaidBaseValue="" id="5nRqMSVnYXUWetXE-NC1-26">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;" target="5nRqMSVnYXUWetXE-NC1-7">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="263" y="1170" />
-                <mxPoint x="388" y="1170" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="" mermaidId="e:PDB-&gt;PS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;" mermaidBaseValue="" id="5nRqMSVnYXUWetXE-NC1-27">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;" target="5nRqMSVnYXUWetXE-NC1-8">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="1354" y="1190" />
-                <mxPoint x="1448" y="1190" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="" mermaidId="e:NDB-&gt;NS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.64;entryY=0;strokeWidth=2;" mermaidBaseValue="" id="5nRqMSVnYXUWetXE-NC1-28">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.64;entryY=0;strokeWidth=2;" target="5nRqMSVnYXUWetXE-NC1-9">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points" />
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="bet.placed" mermaidId="e:BS-&gt;Broker#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=1;entryX=0.65;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="bet.placed" id="5nRqMSVnYXUWetXE-NC1-29">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=1;entryX=0.65;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-16">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="978" y="577" />
-                <mxPoint x="1025" y="577" />
-                <mxPoint x="1025" y="640" />
-                <mxPoint x="1025" y="900" />
-                <mxPoint x="1025" y="931" />
-                <mxPoint x="662" y="931" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="race.finished" mermaidId="e:RS-&gt;Broker#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=0.99;entryX=0.35;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="race.finished" id="5nRqMSVnYXUWetXE-NC1-30">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=0.99;entryX=0.35;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-16">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="564" y="931" />
-                <mxPoint x="614" y="931" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="bet.calculated" mermaidId="e:TS-&gt;Broker#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.35;exitY=0;entryX=0.19;entryY=0.99;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="bet.calculated" id="5nRqMSVnYXUWetXE-NC1-31">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.35;exitY=0;entryX=0.19;entryY=0.99;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-16">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="366" y="1190" />
-                <mxPoint x="101" y="1190" />
-                <mxPoint x="101" y="1004" />
-                <mxPoint x="587" y="1004" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="payout.processed" mermaidId="e:PS-&gt;Broker#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.21;exitY=0;entryX=0.69;entryY=0.99;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="payout.processed" id="5nRqMSVnYXUWetXE-NC1-32">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.21;exitY=0;entryX=0.69;entryY=0.99;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-16">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="1404" y="1230" />
-                <mxPoint x="1006" y="1230" />
-                <mxPoint x="1006" y="1024" />
-                <mxPoint x="669" y="1024" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="tot.bet-placed" mermaidId="e:Broker-&gt;TS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.31;exitY=0.99;entryX=0.64;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="tot.bet-placed" id="5nRqMSVnYXUWetXE-NC1-33">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.31;exitY=0.99;entryX=0.64;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-7">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="607" y="1024" />
-                <mxPoint x="426" y="1024" />
-                <mxPoint x="426" y="1170" />
-                <mxPoint x="410" y="1170" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="tot.race-finished" mermaidId="e:Broker-&gt;TS#1" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.44;exitY=0.99;entryX=0.79;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="tot.race-finished" id="5nRqMSVnYXUWetXE-NC1-34">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.44;exitY=0.99;entryX=0.79;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-7">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="628" y="1044" />
-                <mxPoint x="557" y="1044" />
-                <mxPoint x="557" y="1190" />
-                <mxPoint x="432" y="1190" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="payout.bet-calculated" mermaidId="e:Broker-&gt;PS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.81;exitY=0.99;entryX=0.36;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="payout.bet-calculated" id="5nRqMSVnYXUWetXE-NC1-35">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.81;exitY=0.99;entryX=0.36;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-8">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="690" y="1004" />
-                <mxPoint x="1165" y="1004" />
-                <mxPoint x="1165" y="1210" />
-                <mxPoint x="1426" y="1210" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="notif.events" mermaidId="e:Broker-&gt;NS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.56;exitY=0.99;entryX=0.36;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="notif.events" id="5nRqMSVnYXUWetXE-NC1-36">
-          <mxCell edge="1" parent="5nRqMSVnYXUWetXE-NC1-1" source="5nRqMSVnYXUWetXE-NC1-16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.56;exitY=0.99;entryX=0.36;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="5nRqMSVnYXUWetXE-NC1-9">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="648" y="1044" />
-                <mxPoint x="678" y="1044" />
-                <mxPoint x="678" y="1170" />
-                <mxPoint x="788" y="1170" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+<mxCell id="c10" value="&lt;b&gt;Клиент&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;веб / мобильное приложение&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="40" y="30" width="190" height="60" as="geometry"/></mxCell>
+<mxCell id="c11" value="&lt;b&gt;YARP API Gateway&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;.NET 9 · JWT Bearer&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F6EC;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="280" y="30" width="250" height="60" as="geometry"/></mxCell>
+<mxCell id="c12" value="&lt;b&gt;auth-service&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;JWT · роли PLAYER / JUDGE&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EDF9;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="620" y="30" width="240" height="60" as="geometry"/></mxCell>
+<mxCell id="c13" value="&lt;b&gt;auth_db&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;PostgreSQL&lt;/font&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;html=1;whiteSpace=wrap;fillColor=#E8F1FA;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1"><mxGeometry x="655" y="118" width="170" height="80" as="geometry"/></mxCell>
+<mxCell id="c14" value="&lt;b&gt;betting-service&lt;/b&gt;&lt;br&gt;Приём и отмена ставок&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;POST /api/v1/bets&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="40" y="300" width="210" height="110" as="geometry"/></mxCell>
+<mxCell id="c15" value="&lt;b&gt;race-service&lt;/b&gt;&lt;br&gt;Заезды, лошади, жокеи&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;GET /api/v1/races&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="330" y="300" width="210" height="110" as="geometry"/></mxCell>
+<mxCell id="c16" value="&lt;b&gt;totalizator-service&lt;/b&gt;&lt;br&gt;Пул и коэффициенты&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;GET /api/v1/pools&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="620" y="300" width="210" height="110" as="geometry"/></mxCell>
+<mxCell id="c17" value="&lt;b&gt;notification-service&lt;/b&gt;&lt;br&gt;Push / Email / SMS&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;RabbitMQ consumer&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="910" y="300" width="210" height="110" as="geometry"/></mxCell>
+<mxCell id="c18" value="&lt;b&gt;payout-service&lt;/b&gt;&lt;br&gt;Кошельки и выплаты&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;GET /api/v1/wallets&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="1200" y="300" width="210" height="110" as="geometry"/></mxCell>
+<mxCell id="c19" value="&lt;b&gt;Платёжный шлюз&lt;/b&gt;&lt;br&gt;внешняя система&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;POST /payments&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF6E5;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="1480" y="300" width="200" height="110" as="geometry"/></mxCell>
+<mxCell id="c20" value="&lt;b&gt;betting_db&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;PostgreSQL&lt;/font&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;html=1;whiteSpace=wrap;fillColor=#E8F1FA;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1"><mxGeometry x="60" y="460" width="170" height="90" as="geometry"/></mxCell>
+<mxCell id="c21" value="&lt;b&gt;race_db&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;PostgreSQL&lt;/font&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;html=1;whiteSpace=wrap;fillColor=#E8F1FA;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1"><mxGeometry x="350" y="460" width="170" height="90" as="geometry"/></mxCell>
+<mxCell id="c22" value="&lt;b&gt;tot_db&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;PostgreSQL&lt;/font&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;html=1;whiteSpace=wrap;fillColor=#E8F1FA;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1"><mxGeometry x="640" y="460" width="170" height="90" as="geometry"/></mxCell>
+<mxCell id="c23" value="&lt;b&gt;notif_db&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;PostgreSQL&lt;/font&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;html=1;whiteSpace=wrap;fillColor=#E8F1FA;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1"><mxGeometry x="930" y="460" width="170" height="90" as="geometry"/></mxCell>
+<mxCell id="c24" value="&lt;b&gt;payout_db&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;PostgreSQL&lt;/font&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;html=1;whiteSpace=wrap;fillColor=#E8F1FA;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="1"><mxGeometry x="1220" y="460" width="170" height="90" as="geometry"/></mxCell>
+<mxCell id="c25" value="&lt;b&gt;RabbitMQ&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5D6D7E&quot; style=&quot;font-size:11px&quot;&gt;асинхронные события: exchange / queue, pub/sub, DLQ&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDF1E3;strokeColor=#2C3E50;strokeWidth=2;fontSize=13;fontFamily=Segoe UI;fontColor=#1B2631;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1"><mxGeometry x="40" y="600" width="1370" height="60" as="geometry"/></mxCell>
+<mxCell id="c26" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c10" target="c11"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c27" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c11" target="c12"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c28" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c11" target="c14"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="210"/><mxPoint x="145" y="210"/></Array></mxGeometry></mxCell>
+<mxCell id="c29" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c11" target="c15"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="210"/><mxPoint x="435" y="210"/></Array></mxGeometry></mxCell>
+<mxCell id="c30" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c11" target="c16"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="210"/><mxPoint x="725" y="210"/></Array></mxGeometry></mxCell>
+<mxCell id="c31" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c11" target="c17"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="210"/><mxPoint x="1015" y="210"/></Array></mxGeometry></mxCell>
+<mxCell id="c32" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c11" target="c18"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="210"/><mxPoint x="1305" y="210"/></Array></mxGeometry></mxCell>
+<mxCell id="c33" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=1;exitY=0.45454545454545453;entryX=0;entryY=0.45454545454545453;" edge="1" parent="1" source="c14" target="c15"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c34" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=0;exitY=0.45454545454545453;entryX=1;entryY=0.45454545454545453;" edge="1" parent="1" source="c16" target="c15"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c35" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=0.38095238095238093;exitY=0;entryX=0.6190476190476191;entryY=0;" edge="1" parent="1" source="c14" target="c18"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="120" y="250"/><mxPoint x="1330" y="250"/></Array></mxGeometry></mxCell>
+<mxCell id="c36" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c18" target="c19"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c37" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;dashed=1;dashPattern=7 5;exitX=0.0380952380952381;exitY=1;entryX=0.00583941605839416;entryY=0;" edge="1" parent="1" source="c14" target="c25"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c38" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=none;dashed=1;dashPattern=7 5;exitX=0.0380952380952381;exitY=1;entryX=0.21751824817518248;entryY=0;" edge="1" parent="1" source="c15" target="c25"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c39" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=block;startSize=8;dashed=1;dashPattern=7 5;exitX=0.0380952380952381;exitY=1;entryX=0.4291970802919708;entryY=0;" edge="1" parent="1" source="c16" target="c25"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c40" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=none;startArrow=block;startSize=8;dashed=1;dashPattern=7 5;exitX=0.0380952380952381;exitY=1;entryX=0.6408759124087591;entryY=0;" edge="1" parent="1" source="c17" target="c25"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c41" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#2C3E50;strokeWidth=2;endArrow=block;endSize=8;startArrow=block;startSize=8;dashed=1;dashPattern=7 5;exitX=0.0380952380952381;exitY=1;entryX=0.8525547445255475;entryY=0;" edge="1" parent="1" source="c18" target="c25"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c42" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#5D6D7E;strokeWidth=1.5;endArrow=none;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c12" target="c13"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c43" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#5D6D7E;strokeWidth=1.5;endArrow=none;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c14" target="c20"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c44" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#5D6D7E;strokeWidth=1.5;endArrow=none;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c15" target="c21"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c45" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#5D6D7E;strokeWidth=1.5;endArrow=none;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c16" target="c22"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c46" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#5D6D7E;strokeWidth=1.5;endArrow=none;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c17" target="c23"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c47" value="" style="edgeStyle=none;rounded=0;html=1;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;strokeColor=#5D6D7E;strokeWidth=1.5;endArrow=none;startArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c18" target="c24"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+<mxCell id="c48" value="&lt;font color=&quot;#5D6D7E&quot;&gt;маршрутизация /api/v1/*&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="160" y="218" width="180" height="20" as="geometry"/></mxCell>
+<mxCell id="c49" value="HTTPS&lt;br&gt;REST" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="220" y="26" width="70" height="28" as="geometry"/></mxCell>
+<mxCell id="c50" value="POST /api/v1/&lt;br&gt;auth/login" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="527.5" y="22" width="95" height="28" as="geometry"/></mxCell>
+<mxCell id="c51" value="GET /internal/&lt;br&gt;v1/races/{id}" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="249" y="304" width="82" height="28" as="geometry"/></mxCell>
+<mxCell id="c52" value="GET /internal/&lt;br&gt;v1/races/{id}" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="539" y="304" width="82" height="28" as="geometry"/></mxCell>
+<mxCell id="c53" value="POST /internal/v1/wallets/hold" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="620" y="226" width="210" height="18" as="geometry"/></mxCell>
+<mxCell id="c54" value="POST&lt;br&gt;/payments" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="1406" y="318" width="78" height="28" as="geometry"/></mxCell>
+<mxCell id="c55" value="pub: bet.placed,&lt;br&gt;bet.cancelled" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="77" y="556" width="130" height="28" as="geometry"/></mxCell>
+<mxCell id="c56" value="pub: race.finished" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="372" y="557" width="120" height="18" as="geometry"/></mxCell>
+<mxCell id="c57" value="sub: bet.placed, race.finished&lt;br&gt;pub: pool.recalculated, bet.calculated" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="597" y="556" width="250" height="28" as="geometry"/></mxCell>
+<mxCell id="c58" value="sub: bet.placed,&lt;br&gt;payout.processed" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="942" y="556" width="140" height="28" as="geometry"/></mxCell>
+<mxCell id="c59" value="sub: bet.calculated, bet.cancelled&lt;br&gt;pub: payout.processed" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="1182" y="556" width="240" height="28" as="geometry"/></mxCell>
+<mxCell id="c60" value="&lt;font color=&quot;#5D6D7E&quot;&gt;Сплошная линия — синхронный HTTP-вызов (REST); пунктир — асинхронное событие RabbitMQ.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="260" y="727" width="1200" height="22" as="geometry"/></mxCell>
+<mxCell id="c61" value="&lt;font color=&quot;#5D6D7E&quot;&gt;У каждого сервиса отдельная БД PostgreSQL на общем сервере. JWT выпускает auth-service; Gateway и сервисы проверяют подпись и роли.&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontFamily=Segoe UI;fontColor=#1B2631;" vertex="1" parent="1"><mxGeometry x="110" y="749" width="1500" height="22" as="geometry"/></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

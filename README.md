@@ -41,68 +41,85 @@
 * **Заезд (Race):** спортивное состязание лошадей с определенным временем старта и дистанцией.
 * **Лошадь (Horse):** животное-участник состязания с уникальным регистрационным номером.
 * **Жокей (Jockey):** спортсмен, управляющий лошадью в конкретном заезде.
+* **Статус заезда (RaceStatus):** `SCHEDULED` → `BETTING_OPEN` → `IN_PROGRESS` → `FINISHED` / `CANCELLED`; определяет, можно ли принимать ставки.
 
 #### Контекст «Приём Ставок» (`betting-context`)
 * **Ставка (Bet):** зафиксированное соглашение игрока поставленной суммы на конкретный исход заезда.
 * **Идемпотентность ставки:** уникальный ключ запроса, предотвращающий повторное списание при сбое сети.
+* **Статус ставки (BetStatus):** `ACCEPTED`, `WON`, `LOST`, `CANCELLED`.
+* **Сумма ставки (Stake):** денежная сумма, замороженная на кошельке под конкретную ставку.
 
 #### Контекст «Тотализатор и Пул» (`totalizator-context`)
 * **Пул ставок (Bet Pool):** общая сумма денежных средств, поставленная всеми игроками на конкретный заезд.
 * **Коэффициент (Odds):** динамический множитель выигрыша, рассчитываемый на основе доли ставок на данную лошадь относительно общего пула.
+* **Расчёт (Settlement):** определение статуса каждой ставки заезда после фиксации победителя.
+* **Результат расчёта (CalculatedOutcome):** сохранённый итог по ставке — выигрыш/проигрыш и сумма к выплате.
 
 #### Контекст «Финансы и Выплаты» (`payout-context`)
 * **Кошелек (Wallet):** внутренний счет пользователя в системе тотализатора.
 * **Холдирование (Hold):** временная задержка/заморозка средств на кошельке до подтверждения валидности ставки.
 * **Выплата (Payout):** транзакция перевода денежных средств со счета тотализатора на кошелек игрока по выигравшей ставке.
+* **Финансовая транзакция (FinancialTransaction):** неизменяемая запись в журнале операций для аудита (пополнение, hold, release, payout).
 
 #### Контекст «Уведомления» (`notification-context`)
 * **Уведомление (Notification):** асинхронное текстовое сообщение (Email/Push/SMS), отправляемое пользователю при изменении статусов его ставок.
+* **Канал доставки (Channel):** `PUSH`, `EMAIL` или `SMS`.
+* **Шаблон уведомления (NotificationTemplate):** именованный шаблон с подстановкой параметров (сумма, заезд, статус).
+* **Журнал отправок (NotificationLog):** история попыток доставки с результатом и идентификатором события.
 
 ---
 
 ## Шаг 2. Список и описание сервисов
 
-В системе выделено 5 бизнес-сервисов (не считая API Gateway):
+В системе выделено 5 бизнес-сервисов (не считая API Gateway и auth-service). Все они реализуются на едином технологическом каркасе: **.NET 9 / ASP.NET Core**, **EF Core + Npgsql**, **JWT Bearer**. Каждый сервис — отдельный процесс (контейнер) со своей **отдельной базой PostgreSQL** (`race_db`, `betting_db`, `tot_db`, `payout_db`, `notif_db`), своим `DbContext` и миграциями. Общей базы между сервисами нет; обмен событиями — через RabbitMQ, вход для клиентов — через YARP, выпуск JWT — через `auth-service`.
 
 ### 1. `race-service`
 * **Ответственность:** Управление расписанием заездов, карточками лошадей и жокеев.
-* **Владеет данными:** `Race`, `Horse`, `Jockey` (схема `race`).
-* **Предоставляет:** `GET /api/v1/races`, `POST /api/v1/races`, `GET /internal/v1/races/{id}`.
+* **Владеет данными:** `Race`, `Horse`, `Jockey` (БД `race_db`).
+* **Предоставляет:** `GET /api/v1/races`, `POST /api/v1/races`, `GET /internal/v1/races/{id}`; публикует события `RaceCreated`, `RaceStatusChanged`, `RaceFinished`.
 * **Зависит от:** Автономен.
 * **Нефункциональные требования:** Высокая частота чтения (RPS чтения в 50 раз выше записи).
 * **Обоснование границы:** Изолирует справочную информацию о заездах. Изменения в структуре каталога не затрагивают логику проведения платежей или пересчета пула.
 
 ### 2. `betting-service`
 * **Ответственность:** Валидация и регистрация ставок клиентов, поддержка отмены ставок.
-* **Владеет данными:** `Bet` (схема `betting`).
-* **Предоставляет:** `POST /api/v1/bets`, `POST /api/v1/bets/{id}/cancel`, `GET /api/v1/bets/my`.
-* **Зависит от:** `race-service` (проверка статуса заезда), `payout-service` (холдирование средств), RabbitMQ (публикация события `BetPlaced`).
+* **Владеет данными:** `Bet` (БД `betting_db`).
+* **Предоставляет:** `POST /api/v1/bets`, `POST /api/v1/bets/{id}/cancel`, `GET /api/v1/bets/my`; публикует события `BetPlaced`, `BetCancelled`.
+* **Зависит от:** `race-service` (проверка статуса заезда), `payout-service` (холдирование и release средств), RabbitMQ (публикация событий `BetPlaced`, `BetCancelled`).
 * **Нефункциональные требования:** Высокая критичность к задержкам (<100мс) и поддержка идемпотентности.
 * **Обоснование границы:** Ядро взаимодействия с игроками. Высокая нагрузка перед самым стартом заезда.
 
 ### 3. `totalizator-service`
 * **Ответственность:** Накопление пула ставок, пересчет текущих коэффициентов, расчет результатов выигрышей после завершения заезда.
-* **Владеет данными:** `BetPool`, `CalculatedOutcome` (схема `tot`).
-* **Предоставляет:** `GET /api/v1/pools/{raceId}`, `POST /internal/v1/results`.
-* **Зависит от:** RabbitMQ (подписка на `BetPlaced`, `RaceFinished`), публикует `BetCalculated`.
+* **Владеет данными:** `BetPool`, `CalculatedOutcome` (БД `tot_db`).
+* **Предоставляет:** `GET /api/v1/pools/{raceId}`, `POST /internal/v1/results`; публикует события `PoolRecalculated`, `BetCalculated`.
+* **Зависит от:** `race-service` (синхронно получает участников и статус заезда), RabbitMQ (подписка на `BetPlaced`, `RaceFinished`).
 * **Нефункциональные требования:** Очередь событий должна гарантировать обработку без потерь (At-Least-Once).
 * **Обоснование границы:** Сложная математика расчёта пропорций тотализатора изолирована в отдельном сервисе и не замедляет приём ставок.
 
 ### 4. `payout-service`
 * **Ответственность:** Ведение кошельков пользователей, заморозка (hold), списание и зачисление выигрышей.
-* **Владеет данными:** `Wallet`, `FinancialTransaction` (схема `payout`).
-* **Предоставляет:** `GET /api/v1/wallets/me`, `POST /internal/v1/wallets/hold`, `POST /internal/v1/wallets/release`.
-* **Зависит от:** RabbitMQ (подписка на `BetCalculated`), внешний платёжный шлюз.
+* **Владеет данными:** `Wallet`, `FinancialTransaction` (БД `payout_db`).
+* **Предоставляет:** `GET /api/v1/wallets/me`, `POST /internal/v1/wallets/hold`, `POST /internal/v1/wallets/release`; публикует событие `PayoutProcessed`.
+* **Зависит от:** RabbitMQ (подписка на `BetCalculated`, `BetCancelled`), внешний платёжный шлюз.
 * **Нефункциональные требования:** Строгая финансовая транзакционность (ACID).
 * **Обоснование границы:** Финансовый контур требует строгого аудита и ограниченного доступа.
 
 ### 5. `notification-service`
 * **Ответственность:** Формирование и отправка пуш-уведомлений и Email по событиям в системе.
-* **Владеет данными:** `NotificationTemplate`, `NotificationLog` (схема `notif`).
-* **Предоставляет:** Внутренние обработчики очередей RabbitMQ.
-* **Зависит от:** RabbitMQ (подписка на `BetPlaced`, `BetWon`, `PayoutProcessed`).
+* **Владеет данными:** `NotificationTemplate`, `NotificationLog` (БД `notif_db`).
+* **Предоставляет:** внутренние обработчики очередей RabbitMQ и `POST /internal/v1/notifications/send`; публикуемых бизнес-событий нет.
+* **Зависит от:** RabbitMQ (подписка на `BetPlaced`, `PayoutProcessed`).
 * **Нефункциональные требования:** Eventual consistency, сбой сервиса не должен влиять на расчеты выигрышей.
 * **Обоснование границы:** Фоновый асинхронный сервис с некритичными требованиями к сбоям.
+
+### 6. `auth-service` (вспомогательный, не входит в 5 бизнес-сервисов)
+* **Ответственность:** Аутентификация пользователей, выпуск и обновление JWT, назначение ролей `PLAYER` / `JUDGE`.
+* **Владеет данными:** `User`, `RefreshToken` (БД `auth_db`).
+* **Предоставляет:** `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `GET /api/v1/auth/me`.
+* **Зависит от:** Автономен; вызывается только через YARP Gateway.
+* **Нефункциональные требования:** Низкая задержка логина, хранение паролей только в виде хеша (PBKDF2/Argon2), ротация refresh-токенов.
+* **Обоснование границы:** Выпуск токенов — отдельная ответственность; сервис не входит в бизнес-декомпозицию, но без него JWT Bearer нереализуем. Выделение позволяет не дублировать логин и работу с ролями в каждом сервисе.
 
 ### Отвергнутый вариант разбиения
 Рассматривалось объединение `betting-service` и `totalizator-service` в один сервис. От этого отказались: перед началом заезда поток ставок (`betting-service`) огромный, а пересчет математического пула и коэффициентов (`totalizator-service`) требует ресурсов процессора. Их разделение позволяет масштабировать приём ставок независимо от сервиса расчёта коэффициентов.
@@ -113,11 +130,14 @@
 
 | Компонент | Кто использует | Обоснование |
 | :--- | :--- | :--- |
-| **PostgreSQL** (одна СУБД, отдельная схема на сервис) | `race-service`, `betting-service`, `totalizator-service`, `payout-service`, `notification-service` | Строгая транзакционность (ACID), необходимая для финансовых операций и расчёта ставок. Изоляция на уровне схем (`race`, `betting`, `tot`, `payout`, `notif`) сохраняет независимость данных каждого сервиса, но сокращает инфраструктурную сложность развёртывания до одной СУБД. |
-| **RabbitMQ** | Все сервисы | Асинхронная интеграция через события (`BetPlaced`, `RaceFinished`, `BetCalculated`, `PayoutProcessed`). Поддержка pub/sub для подписки нескольких сервисов на одно событие и DLQ для повторной обработки. |
-| **Spring Boot** | Все сервисы | Единый технологический шаблон для всех сервисов: одна структура проекта, одна конфигурация сборки, один `Dockerfile`. Снижает стоимость поддержки пяти сервисов без потери изоляции. |
-| **Spring Security + JWT** | Все сервисы, проверка на уровне Gateway и внутри сервисов | Аутентификация на основе подписанных токенов. Роли `PLAYER` / `JUDGE` проверяются декларативно; отказ от внешнего identity-провайдера сокращает количество инфраструктурных компонентов. |
-| **Spring Cloud Gateway** | Вход для всех клиентов | Единый API Gateway: маршрутизация, проверка JWT-токенов, ограничение rate limiting. |
+| **PostgreSQL** (одна СУБД, отдельная БД на сервис) | все 5 сервисов + `auth-service` | ACID для финансовых операций и расчёта ставок; отдельные БД (`race_db`, `betting_db`, `tot_db`, `payout_db`, `notif_db`) исключают общий доступ к данным, а один сервер снижает стоимость эксплуатации |
+| **RabbitMQ** | все сервисы | Асинхронная интеграция событиями, pub/sub, DLQ; развязывает приём ставок и расчёт пула, а сбой уведомлений не блокирует выплаты |
+| **.NET 9 / ASP.NET Core** | все сервисы, Gateway, `auth-service` | Единый каркас; встроенная поддержка Problem Details (RFC 7807), Minimal API и минимальный объём кода на эндпоинт |
+| **EF Core + Npgsql** | все сервисы + `auth-service` | Миграции и типизированный доступ к данным; отдельный `DbContext`, отдельная БД на сервис и собственные миграции; подключение задаётся строкой подключения |
+| **YARP** | вход для клиентов | Официальный реверс-прокси Microsoft: маршрутизация декларативно в конфигурации, проверка JWT и rate limiting на входе |
+| **JWT Bearer** | Gateway и сервисы; токены выпускает `auth-service` | Подписанные токены, роли `PLAYER` / `JUDGE` через политики авторизации; логин и refresh вынесены в `auth-service` |
+
+Выбранный стек согласован между всеми компонентами: YARP, JWT Bearer и EF Core + Npgsql входят в экосистему ASP.NET Core, поэтому отдельные инфраструктурные компоненты для кэша и документных БД не требуются. Один сервер PostgreSQL содержит пять отдельных баз — по одной на бизнес-сервис; каждый сервис работает только со своей БД через собственный `DbContext` и миграции EF Core, общая база между сервисами отсутствует. `auth-service` выпускает JWT, а Gateway и сервисы только проверяют подпись и роли. RabbitMQ остаётся единственным брокером событий и обеспечивает слабую связанность сервисов.
 
 ---
 
@@ -128,6 +148,8 @@
 
 Исходник: [docs/architect.drawio](docs/architect.drawio)
 
+Клиент обращается к YARP Gateway по HTTPS и передаёт JWT в заголовке `Authorization: Bearer`. Токен выпускает `auth-service` (логин и refresh), а Gateway и бизнес-сервисы проверяют подпись и роли (`PLAYER` / `JUDGE`). Синхронные вызовы между сервисами выполняются по HTTP, асинхронные — через события RabbitMQ. Все пять бизнес-сервисов работают на .NET 9 / ASP.NET Core с EF Core + Npgsql; у каждого своя база PostgreSQL (`race_db`, `betting_db`, `tot_db`, `payout_db`, `notif_db`) на одном сервере. Внешний платёжный шлюз вызывается `payout-service` для пополнений и возвратов.
+
 ### 4.2. Диаграмма последовательности — успешный путь
 ![Успешный путь](docs/diagram_succes.png)
 
@@ -136,23 +158,59 @@
 ### 4.3. Диаграмма последовательности — сбой
 ![Сбой](docs/diagram_fail.png)
 
-Исходник: [docs/diagram_failed.mmd](docs/diagram_fail.mmd)
+Исходник: [docs/diagram_fail.mmd](docs/diagram_fail.mmd)
 
 ### 4.4. Таблица взаимодействий
 
+Все внешние запросы проходят через YARP Gateway; в заголовке `Authorization` передаётся JWT Bearer. Gateway проверяет токен и роли, а сервисы повторно проверяют токен при обработке запроса (политики авторизации ASP.NET Core).
+
 | № | Инициатор → Получатель | Тип | Эндпоинт / Топик (Exchange) | Назначение |
 | :-: | :--- | :-: | :--- | :--- |
-| 1 | Клиент → Gateway → `race-service` | sync | `GET /api/v1/races` | Просмотр активных заездов |
-| 2 | Клиент → Gateway → `betting-service` | sync | `POST /api/v1/bets` | Создание новой ставки |
-| 3 | `betting-service` → `race-service` | sync | `GET /internal/v1/races/{id}` | Проверка: заезд существует и приём ставок открыт |
-| 4 | `betting-service` → `payout-service` | sync | `POST /internal/v1/wallets/hold` | Холдирование (заморозка) суммы ставки на балансе |
-| 5 | `betting-service` → RabbitMQ | async | Exchange: `bet.events` / Key: `bet.placed` | Публикация события о принятой ставке |
-| 6 | `totalizator-service` (из RabbitMQ) | async | Queue: `tot.bet-placed` | Приём события ставки, пересчет пула заезда |
-| 7 | `race-service` → RabbitMQ | async | Exchange: `race.events` / Key: `race.finished` | Заезд завершен, зафиксирован победитель |
-| 8 | `totalizator-service` (из RabbitMQ) | async | Queue: `tot.race-finished` | Старт расчета всех ставок заезда |
-| 9 | `totalizator-service` → RabbitMQ | async | Exchange: `bet.events` / Key: `bet.calculated` | Событие: ставка рассчитана (выигрыш/проигрыш) |
-| 10 | `payout-service` (из RabbitMQ) | async | Queue: `payout.bet-calculated` | Начисление выигрыша на кошелек при победе |
-| 11 | `notification-service` (из RabbitMQ)| async | Queue: `notif.events` | Отправка пуш-уведомления пользователю |
+| 1 | Клиент → YARP Gateway → `auth-service` | sync | `POST /api/v1/auth/login` | Аутентификация, выдача JWT и ролей |
+| 2 | Клиент → YARP Gateway → `race-service` | sync | `GET /api/v1/races` | Просмотр активных заездов |
+| 3 | Клиент → YARP Gateway → `betting-service` | sync | `POST /api/v1/bets` | Создание новой ставки |
+| 4 | `betting-service` → `race-service` | sync | `GET /internal/v1/races/{id}` | Проверка: заезд существует и приём ставок открыт |
+| 5 | `betting-service` → `payout-service` | sync | `POST /internal/v1/wallets/hold` | Холдирование (заморозка) суммы ставки на балансе |
+| 6 | `totalizator-service` → `race-service` | sync | `GET /internal/v1/races/{id}` | Проверка участников и статуса заезда перед расчётом |
+| 7 | `payout-service` → платёжный шлюз | sync | `POST /payments` | Пополнение кошелька и возвраты (внешняя система) |
+| 8 | `betting-service` → RabbitMQ | async | Exchange: `bet.events` / Key: `bet.placed` | Публикация события о принятой ставке |
+| 9 | `totalizator-service` (из RabbitMQ) | async | Queue: `tot.bet-placed` | Приём события ставки, пересчет пула заезда |
+| 10 | `race-service` → RabbitMQ | async | Exchange: `race.events` / Key: `race.finished` | Заезд завершен, зафиксирован победитель |
+| 11 | `totalizator-service` (из RabbitMQ) | async | Queue: `tot.race-finished` | Старт расчета всех ставок заезда |
+| 12 | `totalizator-service` → RabbitMQ | async | Exchange: `bet.events` / Key: `bet.calculated` | Событие: ставка рассчитана (выигрыш/проигрыш) |
+| 13 | `payout-service` (из RabbitMQ) | async | Queue: `payout.bet-calculated` | Начисление выигрыша на кошелек при победе |
+| 14 | `payout-service` (из RabbitMQ) | async | Queue: `payout.bet-cancelled` | Снятие холда при отмене ставки |
+| 15 | `notification-service` (из RabbitMQ) | async | Queue: `notif.events` | Отправка пуш-уведомления пользователю |
+
+### 4.5. Перечень событий
+
+| Событие | Exchange / Routing key | Издатель | Подписчики | Схема |
+| :--- | :--- | :--- | :--- | :--- |
+| `BetPlaced` | `bet.events` / `bet.placed` | `betting-service` | `totalizator-service`, `notification-service` | [`BetPlacedEvent`](./api/betting-service.yaml) |
+| `BetCancelled` | `bet.events` / `bet.cancelled` | `betting-service` | `payout-service` | [`BetCancelledEvent`](./api/betting-service.yaml) |
+| `RaceFinished` | `race.events` / `race.finished` | `race-service` | `totalizator-service` | [`RaceFinishedEvent`](./api/race-service.yaml) |
+| `PoolRecalculated` | `bet.events` / `pool.recalculated` | `totalizator-service` | — (клиент читает пул через API) | [`PoolRecalculatedEvent`](./api/totalizator-service.yaml) |
+| `BetCalculated` | `bet.events` / `bet.calculated` | `totalizator-service` | `payout-service` | [`BetCalculatedEvent`](./api/totalizator-service.yaml) |
+| `PayoutProcessed` | `payout.events` / `payout.processed` | `payout-service` | `notification-service` | [`PayoutProcessedEvent`](./api/payout-service.yaml) |
+
+Все события имеют общий конверт: `eventId`, `eventType`, `schemaVersion`, `occurredAt`, `correlationId`, `payload`. Для каждого события в OpenAPI-файле издателя описана схема в `components/schemas`; потребители идемпотентны по `eventId`.
+
+### 4.6. Сценарий сбоя: точки отказа и компенсации
+
+Сквозной сценарий «ставка → расчёт → выплата» затрагивает `betting-service`, `race-service`, `payout-service`, `totalizator-service` и `notification-service`. Для каждой точки отказа определено поведение и компенсирующее действие.
+
+| Шаг | Возможный сбой | Поведение системы | Компенсация / гарантия |
+| :--- | :--- | :--- | :--- |
+| Проверка заезда (`betting → race`) | `race-service` недоступен или таймаут | `503 Service Unavailable`, ставка не создаётся, холд не выполняется | Повтор запроса клиентом с тем же `Idempotency-Key` |
+| Холдирование (`betting → payout`) | `payout-service` недоступен или недостаточно средств | `402` / `503`, ставка не создаётся | Компенсировать нечего: холд не подтверждён |
+| Запись ставки (`betting_db`) | БД `betting_db` недоступна | `500`, ставка не сохранена | `POST /internal/v1/wallets/release` — снять холд (сага) |
+| Публикация `BetPlaced` | RabbitMQ недоступен | Ставка остаётся `ACCEPTED`, ответ клиенту успешен | Transactional outbox + повторная публикация; идемпотентность по `eventId` |
+| Обработка `BetPlaced` | `totalizator-service` временно недоступен | Сообщение остаётся в очереди / уходит в DLQ | Повторная доставка, дедупликация по `eventId` |
+| Обработка `RaceFinished` | `totalizator-service` недоступен | Расчёт откладывается, событие в очереди | Повторная доставка из DLQ после восстановления |
+| Публикация `BetCalculated` | Сбой `totalizator-service` после записи результата | Результат сохранён в `tot_db`, событие не отправлено | Outbox + повтор; `payout-service` идемпотентен по `betId` |
+| Выплата (`payout`) | БД `payout_db` или платёжный шлюз недоступен | Выплата не проведена, сообщение возвращается в очередь | Повтор; запрет повторного списания холда по тому же `betId` |
+| `PayoutProcessed` | `notification-service` недоступен | Деньги уже зачислены, уведомление задерживается | Повтор из очереди/DLQ; сбой уведомлений не влияет на выплаты |
+| Повторная доставка события | Дубликат `eventId` | Обработчик видит уже обработанный `eventId` | Игнорирование дубля и `ACK` без повторной операции |
 
 ## Шаг 5. Ссылки на файлы OpenAPI контрактов
 
@@ -163,3 +221,6 @@
 * [`./api/totalizator-service.yaml`](./api/totalizator-service.yaml) — Расчет пулов и коэффициентов.
 * [`./api/payout-service.yaml`](./api/payout-service.yaml) — Финансовые кошельки и транзакции.
 * [`./api/notification-service.yaml`](./api/notification-service.yaml) — Внутренний сервис отправки уведомлений.
+* [`./api/auth-service.yaml`](./api/auth-service.yaml) — Аутентификация, выдача и обновление JWT.
+
+Контракты не зависят от языка реализации: сервисы на ASP.NET Core используют их как источник DTO и валидации для Minimal API, а YARP — для согласования маршрутов Gateway с путями сервисов. Все файлы проверены линтером OpenAPI и открываются в Swagger Editor; схемы асинхронных событий лежат в `components/schemas` у издателей.

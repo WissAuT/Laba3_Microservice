@@ -1,44 +1,53 @@
-Client -->|HTTPS / REST| Gateway
-Gateway -->|Проверка JWT| Keycloak
+flowchart TD
+    Client["Клиент<br/>(веб / мобильное приложение)"]
+    GW["YARP API Gateway<br/>(.NET 9 / ASP.NET Core)"]
+    Auth["auth-service<br/>(JWT, роли PLAYER / JUDGE)"]
+    AuthDB[("auth_db<br/>PostgreSQL")]
 
-%% Микросервисы
-subgraph Services["Бизнес-сервисы"]
-    RS["race-service\n(Заезды и расписание)"]
-    BS["betting-service\n(Приём и отмена ставок)"]
-    TS["totalizator-service\n(Расчёт пула и коэффициентов)"]
-    PS["payout-service\n(Кошельки и финансы)"]
-    NS["notification-service\n(Уведомления)"]
-end
+    Client -->|HTTPS / REST| GW
+    GW -->|POST /api/v1/auth/login| Auth
+    Auth --- AuthDB
 
-%% Маршрутизация с Gateway
-Gateway -->|GET /api/v1/races| RS
-Gateway -->|POST /api/v1/bets| BS
-Gateway -->|GET /api/v1/pools| TS
-Gateway -->|GET /api/v1/wallets| PS
+    subgraph Services["Бизнес-сервисы (.NET 9 / ASP.NET Core, EF Core + Npgsql)"]
+        BS["betting-service<br/>(Приём и отмена ставок)"]
+        RS["race-service<br/>(Заезды и каталог)"]
+        TS["totalizator-service<br/>(Пул и коэффициенты)"]
+        PS["payout-service<br/>(Кошельки и выплаты)"]
+        NS["notification-service<br/>(Уведомления)"]
+    end
 
-%% Синхронные межсервисные связи (HTTP REST)
-BS -->|1. GET /internal/v1/races/{id}| RS
-BS -->|2. POST /internal/v1/wallets/hold| PS
+    %% Маршрутизация YARP
+    GW -->|GET /api/v1/races| RS
+    GW -->|POST /api/v1/bets| BS
+    GW -->|GET /api/v1/pools| TS
+    GW -->|GET /api/v1/wallets| PS
 
-%% Базы данных и кэш
-RDB[(PostgreSQL)] --- RS
-RCache[(Redis)] --- RS
-BDB[(PostgreSQL)] --- BS
-TDB[(MongoDB)] --- TS
-PDB[(PostgreSQL)] --- PS
-NDB[(MongoDB)] --- NS
+    %% Синхронные межсервисные вызовы (HTTP)
+    BS -->|"GET /internal/v1/races/{id}"| RS
+    BS -->|POST /internal/v1/wallets/hold| PS
+    TS -->|"GET /internal/v1/races/{id}"| RS
 
-%% Брокер сообщений (RabbitMQ)
-Broker[["Broker: RabbitMQ"]]
+    %% Внешняя система
+    Pay["Платёжный шлюз<br/>(внешняя система)"]
+    PS -->|POST /payments| Pay
 
-%% Публикация событий (Async)
-BS -.->|bet.placed| Broker
-RS -.->|race.finished| Broker
-TS -.->|bet.calculated| Broker
-PS -.->|payout.processed| Broker
+    %% Отдельная БД на сервис (один сервер PostgreSQL)
+    BS --- BDB[("betting_db")]
+    RS --- RDB[("race_db")]
+    TS --- TDB[("tot_db")]
+    PS --- PDB[("payout_db")]
+    NS --- NDB[("notif_db")]
 
-%% Подписка на события (Async)
-Broker -.->|tot.bet-placed| TS
-Broker -.->|tot.race-finished| TS
-Broker -.->|payout.bet-calculated| PS
-Broker -.->|notif.events| NS
+    %% Брокер сообщений (RabbitMQ)
+    Broker[["RabbitMQ<br/>pub/sub, очереди, DLQ"]]
+
+    %% Публикация событий
+    BS -.->|bet.placed / bet.cancelled| Broker
+    RS -.->|race.finished| Broker
+    TS -.->|pool.recalculated / bet.calculated| Broker
+    PS -.->|payout.processed| Broker
+
+    %% Подписка на события
+    Broker -.->|tot.bet-placed / tot.race-finished| TS
+    Broker -.->|payout.bet-calculated / payout.bet-cancelled| PS
+    Broker -.->|notif.events| NS
